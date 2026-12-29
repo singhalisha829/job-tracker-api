@@ -1,4 +1,6 @@
 import Application from "../models/Applications.js";
+import Interview from "../models/Interview.js";
+import Note from "../models/Note.js";
 
 const getApplications = async (req, res) => {
   const { page, limit } = res.locals.query;
@@ -38,6 +40,7 @@ const addApplication = async (req, res) => {
     contactEmail,
     jobUrl,
     appliedAt,
+    followUpAt,
   } = req.body;
   const user = req.user.id;
 
@@ -53,6 +56,7 @@ const addApplication = async (req, res) => {
     jobUrl,
     user,
     appliedAt,
+    followUpAt,
   });
   await application.save();
   res
@@ -62,15 +66,29 @@ const addApplication = async (req, res) => {
 
 const getApplicationById = async (req, res) => {
   const { id } = req.params;
-  const application = await Application.findOne({ _id: id, user: req.user.id });
+  const application = await Application.findOne({
+    _id: id,
+    user: req.user.id,
+  }).lean();
   if (!application) {
-    return res.status(404).json({ success: false, message: "Invalid id" });
+    return res
+      .status(404)
+      .json({ success: false, message: "Application not found" });
   }
+
+  const [interviews, notes] = await Promise.all([
+    Interview.find({ application: id }).sort({ date: 1, createdAt: 1 }).lean(),
+    Note.find({ application: id }).sort({ createdAt: 1 }).lean(),
+  ]);
 
   res.status(200).json({
     success: true,
     message: "Application fetched successfully",
-    application,
+    application: {
+      ...application,
+      notes,
+      interviews,
+    },
   });
 };
 
@@ -105,15 +123,15 @@ const editApplicationById = async (req, res) => {
 
 const deleteApplicationById = async (req, res) => {
   const { id } = req.params;
-  const application = await Application.findOneAndDelete({
-    _id: id,
-    user: req.user.id,
-  });
+  const application = await Application.findOne({ _id: id, user: req.user.id });
   if (!application) {
     return res
       .status(404)
       .json({ success: false, message: "Application not found" });
   }
+  await Interview.deleteMany({ application: application._id });
+  await Note.deleteMany({ application: application._id });
+  await application.deleteOne();
 
   res.status(204).end();
 };

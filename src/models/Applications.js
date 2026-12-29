@@ -17,11 +17,12 @@ const applicationSchema = new mongoose.Schema(
       default: "saved",
     },
     contactName: { type: String, required: true },
-    contactEmail: { type: String, required: true },
+    contactEmail: { type: String },
     minimumSalary: { type: String },
     maximumSalary: { type: String },
     jobUrl: { type: String },
     appliedAt: { type: Date },
+    followUpAt: { type: Date },
   },
   { timestamps: true },
 );

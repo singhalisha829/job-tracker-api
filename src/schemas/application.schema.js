@@ -21,6 +21,7 @@ export const addAplicationSchema = z.object({
   contactEmail: optionalEmail,
   jobUrl: optionalUrl,
   appliedAt: z.coerce.date().nullable().optional(),
+  followUpAt: z.coerce.date().nullable().optional(),
 });
 
 export const paginationSchema = z.object({
@@ -28,8 +29,8 @@ export const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
-export const applicationByIdSchema = z.object({
-  id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid application id"),
+export const paramsIdSchema = z.object({
+  id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid id"),
 });
 
 export const editApplicationSchema = z
@@ -46,6 +47,7 @@ export const editApplicationSchema = z
     contactEmail: optionalEmail,
     jobUrl: optionalUrl,
     appliedAt: z.coerce.date().nullable().optional(),
+    followUpAt: z.coerce.date().nullable().optional(),
     //  To let null clear the field, use z.coerce.date().nullable().optional(), in that order,
   })
   .refine((data) => Object.keys(data).length > 0, {
