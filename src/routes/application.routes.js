@@ -72,7 +72,7 @@ router.get(
   fetchInterviewRounds,
 );
 router.get(
-  "/:id/NOTE",
+  "/:id/note",
   authenticate,
   validateParams(paramsIdSchema),
   fetchNotes,

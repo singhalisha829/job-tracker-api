@@ -5,5 +5,5 @@ export const addNoteSchema = z.object({
 });
 
 export const editNoteSchema = z.object({
-  note: z.string().trim().min(3).optional(),
+  note: z.string().trim().min(3),
 });

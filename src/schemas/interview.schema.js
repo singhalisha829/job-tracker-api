@@ -1,8 +1,8 @@
 import z from "zod";
 
 export const addInterviewSchema = z.object({
-  roundName: z.string().trim().min(3),
-  date: z.coerce.date(),
+  roundName: z.string().trim().min(2),
+  date: z.string().pipe(z.coerce.date()),
   time: z.string().optional(),
   mode: z.enum(["video", "phone", "in person"]).optional(),
   outcome: z
@@ -18,7 +18,7 @@ export const addInterviewSchema = z.object({
 
 export const editInterviewSchema = z
   .object({
-    roundName: z.string().trim().min(3).optional(),
+    roundName: z.string().trim().min(2).optional(),
     date: z.coerce.date().nullable().optional(),
     time: z.string().optional(),
     mode: z.enum(["video", "phone", "in person"]).optional(),
