@@ -1,6 +1,7 @@
 import Application from "../models/Applications.js";
 import Interview from "../models/Interview.js";
 import Note from "../models/Note.js";
+import Activity from "../models/Activity.js";
 
 const getApplications = async (req, res) => {
   const { page, limit } = res.locals.query;
@@ -76,9 +77,10 @@ const getApplicationById = async (req, res) => {
       .json({ success: false, message: "Application not found" });
   }
 
-  const [interviews, notes] = await Promise.all([
+  const [interviews, notes, activities] = await Promise.all([
     Interview.find({ application: id }).sort({ date: 1, createdAt: 1 }).lean(),
     Note.find({ application: id }).sort({ createdAt: 1 }).lean(),
+    Activity.find({ application: id }).sort({ createdAt: 1 }).lean(),
   ]);
 
   res.status(200).json({
@@ -88,6 +90,7 @@ const getApplicationById = async (req, res) => {
       ...application,
       notes,
       interviews,
+      activities,
     },
   });
 };
@@ -95,6 +98,17 @@ const getApplicationById = async (req, res) => {
 const editApplicationById = async (req, res) => {
   const { id } = req.params;
   // matching on user stops one user from editing another's application
+  // read first, so the old status is known before it is overwritten
+  const previous = await Application.findOne({
+    _id: id,
+    user: req.user.id,
+  }).lean();
+  if (!previous) {
+    return res
+      .status(404)
+      .json({ success: false, message: "Application not found" });
+  }
+
   const application = await Application.findOneAndUpdate(
     { _id: id, user: req.user.id },
     req.body,
@@ -114,6 +128,14 @@ const editApplicationById = async (req, res) => {
       .json({ success: false, message: "Application not found" });
   }
 
+  if (application.status !== previous.status) {
+    await Activity.create({
+      application: application._id,
+      fromStatus: previous.status,
+      toStatus: application.status,
+    });
+  }
+
   res.status(200).json({
     success: true,
     message: "Application updated successfully",
@@ -131,6 +153,7 @@ const deleteApplicationById = async (req, res) => {
   }
   await Interview.deleteMany({ application: application._id });
   await Note.deleteMany({ application: application._id });
+  await Activity.deleteMany({ application: application._id });
   await application.deleteOne();
 
   res.status(204).end();
